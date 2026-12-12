@@ -1,3 +1,4 @@
+import { normUrl } from './normUrl.ts';
 export type FieldDef = {
   key: string; label: string;
   type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'model' | 'year' | 'address';
@@ -59,7 +60,7 @@ export const SECTIONS: { title: string; fields: FieldDef[] }[] = [
     { key: 'address', label: 'Address', type: 'address' },
   ]},
   { title: 'Digital Footprint', fields: [
-    { key: 'facebookProfileUrl', label: 'Facebook Profile URL', placeholder: 'https://facebook.com/username', pattern: /^https?:\/\/(www\.|m\.)?(facebook|fb)\.com\/.+/i, hint: 'Must be a facebook.com link' },
+    { key: 'facebookProfileUrl', label: 'Facebook Profile URL', placeholder: 'https://facebook.com/username', hint: 'Enter a Facebook profile URL' },
     { key: 'fbid', label: 'FBID', placeholder: '100012345678901', pattern: /^[0-9]{5,20}$/, hint: 'Digits only (5–20)' },
     { key: 'instagramHandle', label: 'Instagram Handle', placeholder: '@username', pattern: handle, hint: 'Letters, numbers, . and _ only (max 30)' },
     { key: 'xHandle', label: 'X (Twitter) Handle', placeholder: '@username', pattern: /^@?[A-Za-z0-9_]{1,15}$/, hint: 'Letters, numbers and _ only (max 15)' },
@@ -85,6 +86,8 @@ export function calcAge(dob?: string | null) {
   return a >= 0 ? a : null;
 }
 
-export function profileCode(id: string) {
+export function profileCode(id: string, url?: string | null) {
+  const key = normUrl(url);
+  if (key) return key;
   return 'CP-' + id.replace(/[^a-z0-9]/gi, '').slice(-8).toUpperCase();
 }

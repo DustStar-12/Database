@@ -1,10 +1,12 @@
+
+import { facebookLink } from '../lib/normUrl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Camera, X } from 'lucide-react';
-import { saveProfile, importFriends } from 'zitejs/api';
+import { saveProfile } from '../lib/offline';
 import { parseFriendsSheet, FriendRow } from '../lib/friends';
 import { FileSpreadsheet } from 'lucide-react';
-import { useUpload } from 'zitejs/upload';
+import { useUpload } from '../lib/offline';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@project/components/ui/dialog';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -35,16 +37,22 @@ export default function ProfileForm({ open, profile, onClose, onSaved }: { open:
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    setVals(Object.fromEntries(ALL.map(f => [f.key, profile ? String((profile as any)[f.key] ?? '') : ''])));
+    const initial: Partial<Profile> = profile ?? {};
+    setVals(Object.fromEntries(ALL.map(f => [f.key, String(initial[f.key as keyof Profile] ?? '')])));
     setCoords({ lat: profile?.latitude ?? null, lng: profile?.longitude ?? null });
-    setPhoto(profile?.photoUrl ?? null);
+    setPhoto(initial.photoUrl || null);
     setFpImages(parseJson(profile?.footprintImages, {}));
-    setExtras(parseJson(profile?.additionalSocials, []));
+    setExtras(parseJson(initial.additionalSocials, []));
     setPending(null);
   }, [open, profile]);
 
   const validate = () => {
     const e: Vals = {};
+    if (!vals.fullName?.trim()) e.fullName='Enter a full name.';
+    if ((coords.lat==null)!==(coords.lng==null) || Math.abs(coords.lat??0)>90 || Math.abs(coords.lng??0)>180) {
+      toast.error('Check both coordinates.'); return false;
+    }
+    if (vals.facebookProfileUrl?.trim() && !facebookLink(vals.facebookProfileUrl)) e.facebookProfileUrl = 'Enter a Facebook profile URL';
     for (const f of ALL) if (f.pattern && vals[f.key]?.trim() && !f.pattern.test(vals[f.key].trim())) e[f.key] = f.hint ?? 'Invalid format';
     for (const k of ['heightCm', 'weightKg']) if (vals[k] && (isNaN(+vals[k]) || +vals[k] <= 0)) e[k] = 'Must be a positive number';
     const ex = validateExtras(extras); if (ex) e._extras = ex;
@@ -55,7 +63,7 @@ export default function ProfileForm({ open, profile, onClose, onSaved }: { open:
 
   const onFile = async (file?: File) => {
     if (!file) return;
-    try { setPhoto((await upload(file)).url); } catch { toast.error('Photo upload failed'); }
+    try { setPhoto((await upload(file)).url); } catch (err) { toast.error(err instanceof Error ? err.message : 'Photo upload failed'); }
   };
 
   const submit = async () => {
@@ -65,14 +73,16 @@ export default function ProfileForm({ open, profile, onClose, onSaved }: { open:
       const cleanExtras = extras.filter(x => x.platform.trim() || x.value.trim());
       const data: any = { additionalSocials: cleanExtras.length ? JSON.stringify(cleanExtras) : null, footprintImages: Object.keys(fpImages).length ? JSON.stringify(fpImages) : null, photoUrl: photo, latitude: coords.lat, longitude: coords.lng };
       for (const f of ALL) { const v = vals[f.key]?.trim(); data[f.key] = !v ? null : NUM.has(f.key) ? Number(v) : v; }
-      const { id } = await saveProfile({ id: profile?.id, data });
+      data.facebookProfileUrl = facebookLink(data.facebookProfileUrl) || null;
+      const r = await saveProfile({ id: profile?.id, version: profile?.version, data, rows:pending?.rows });
+      const { id } = r;
       if (pending?.rows.length) {
-        const r = await importFriends({ profileId: id, rows: pending.rows });
+
         toast.success(`Friends imported: ${r.added} added, ${r.skipped} skipped (duplicates)`);
       }
       toast.success(profile ? 'Profile updated' : 'Profile created');
       onSaved(id);
-    } catch { toast.error('Save failed'); } finally { setSaving(false); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : 'Save failed'); } finally { setSaving(false); }
   };
 
   const set = (k: string, v: string) => setVals(s => ({ ...s, [k]: v, ...(k === 'vehicleMake' ? { vehicleModel: '' } : {}) }));
@@ -104,9 +114,9 @@ export default function ProfileForm({ open, profile, onClose, onSaved }: { open:
                   : sec.title === 'Digital Footprint'
                     ? <div key={f.key} className="space-y-1"><Field f={f} vals={vals} error={errors[f.key]} onChange={v => set(f.key, v)} />
                         <ImageSlot url={fpImages[f.key]} onChange={u => setFpImages(s => { const n = { ...s }; if (u) n[f.key] = u; else delete n[f.key]; return n; })} />
-                        {f.key === 'facebookProfileUrl' && <FriendsUpload pending={pending} setPending={setPending} />}</div>
+                        </div>
                     : <Field key={f.key} f={f} vals={vals} error={errors[f.key]} onChange={v => set(f.key, v)} />)}
-                {sec.title === 'Digital Footprint' && <><ExtraSocials items={extras} onChange={setExtras} />
+                {sec.title === 'Digital Footprint' && <><div className="sm:col-span-2"><FriendsUpload pending={pending} setPending={setPending} /></div><ExtraSocials items={extras} onChange={setExtras} />
                   {errors._extras && <p className="sm:col-span-2 text-xs text-destructive">{errors._extras}</p>}</>}
               </div>
             </section>
@@ -156,7 +166,7 @@ function FriendsUpload({ pending, setPending }: { pending: { file: string; rows:
     if (!f) return;
     try {
       const rows = await parseFriendsSheet(f);
-      if (!rows.length) return toast.error('No Facebook URLs found. Use columns: Name, URL');
+      if (!rows.length) return toast.error('Use name, platform and account URL columns.');
       setPending({ file: f.name, rows });
     } catch (e: any) { toast.error(e?.message ?? 'Could not read the file'); }
   };
@@ -164,7 +174,7 @@ function FriendsUpload({ pending, setPending }: { pending: { file: string; rows:
     <div className="border border-dashed border-primary/40 p-2 mt-1 text-[11px] space-y-1">
       <label className="cursor-pointer inline-flex items-center gap-1 text-primary hover:underline">
         <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-        <FileSpreadsheet className="h-3 w-3" />Upload friends list (Excel: Name / URL)
+        <FileSpreadsheet className="h-3 w-3" />Import friend list from any network (Name, Platform, URL)
       </label>
       {pending && <div className="flex items-center justify-between text-muted-foreground"><span>{pending.file}: {pending.rows.length} friends will be imported on save</span>
         <button type="button" onClick={() => setPending(null)} className="text-destructive">remove</button></div>}

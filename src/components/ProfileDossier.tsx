@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Pencil, Trash2, Car, Dna, User, Phone, MapPin, Globe, ScanFace, X, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { deleteProfile } from 'zitejs/api';
+import { deleteProfile } from '../lib/offline';
 import { Button } from '@project/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -10,7 +10,7 @@ import {
 } from '@project/components/ui/alert-dialog';
 import type { Profile } from '../App';
 import { SECTIONS, calcAge, profileCode } from '../lib/fields';
-import { MapView } from './MapPicker';
+
 import { parseJson, Extra } from './Footprint';
 
 const sec = (t: string) => SECTIONS.find(s => s.title === t)!;
@@ -92,7 +92,7 @@ export default function ProfileDossier({ profile, onEdit, onDeleted, onClose, on
           <div className="text-center mb-2">
             <p className="font-display text-[11px] text-muted-foreground">CITIZEN PROFILE</p>
             <h2 className="font-display text-lg md:text-xl font-bold text-accent">{profile.fullName || 'Unnamed'}</h2>
-            <p className="font-mono text-xs">ID: <span className="text-primary">{profileCode(profile.id)}</span> · STATUS: <span className="text-accent">ACTIVE</span></p>
+            <p className="font-mono text-xs break-all">ID: <span className="text-primary">{profileCode(profile.id, profile.facebookProfileUrl)}</span> · STATUS: <span className="text-accent">ACTIVE</span></p>
           </div>
           <div className="relative mx-auto aspect-[4/5] h-[45vh] lg:h-auto lg:flex-1 lg:min-h-0 border-2 border-primary/70 shadow-[0_0_30px_hsl(var(--primary)/0.35)] overflow-hidden bg-background/60">
             {profile.photoUrl ? <img src={profile.photoUrl} alt={profile.fullName} className="h-full w-full object-cover" />
@@ -109,7 +109,7 @@ export default function ProfileDossier({ profile, onEdit, onDeleted, onClose, on
           <div className="p-3 space-y-2">
             <p className="text-sm whitespace-pre-line">{profile.address || <span className="text-muted-foreground font-mono text-xs">— NO ADDRESS —</span>}</p>
             {profile.latitude != null && <>
-              <MapView lat={profile.latitude} lng={profile.longitude} className="h-32 border border-primary/40" />
+
               <p className="font-mono text-[11px] text-muted-foreground">{profile.latitude.toFixed(5)}°, {profile.longitude?.toFixed(5)}°</p>
             </>}
           </div>
@@ -127,7 +127,7 @@ export default function ProfileDossier({ profile, onEdit, onDeleted, onClose, on
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this profile?</AlertDialogTitle>
-            <AlertDialogDescription>{profile.fullName}'s record will be permanently removed.</AlertDialogDescription>
+            <AlertDialogDescription>{profile.fullName}'s record and its uploaded friend links will be removed.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

@@ -19,13 +19,13 @@ export default createEndpoint({
     let offset = 0;
     for (;;) {
       const r = await zite.facebookFriends.findAll({ filters: { profile: input.profileId }, limit: 2000, offset });
-      r.records.forEach(x => x.profileUrl && existing.add(x.profileUrl));
+      r.records.forEach(x => x.profileUrl && existing.add(normUrl(x.profileUrl)));
       if (!r.hasMore) break; offset += 2000;
     }
     const toAdd: { name: string; profileUrl: string }[] = [];
     for (const row of input.rows) {
       const url = normUrl(row.url);
-      if (!url.includes('facebook.com/') || existing.has(url)) continue;
+      if (!url || url === normUrl(p.facebookProfileUrl) || existing.has(url)) continue;
       existing.add(url);
       toAdd.push({ name: row.name.trim() || url, profileUrl: url });
     }

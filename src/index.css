@@ -1,4 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import '@fontsource/orbitron/latin-700.css';
+@import '@fontsource/rajdhani/latin-500.css';
+@import '@fontsource/rajdhani/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
 
 @tailwind base;
 @tailwind components;
@@ -88,5 +91,3 @@
   .holo-panel::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; }
   .holo-panel::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; }
 }
-
-.leaflet-container { isolation: isolate; z-index: 0; background: hsl(var(--background)); }

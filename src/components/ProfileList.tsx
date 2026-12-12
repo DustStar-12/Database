@@ -16,7 +16,7 @@ export default function ProfileList({ profiles, selectedId, onSelect }: { profil
             </div>
             <div className="min-w-0">
               <div className="font-semibold truncate">{p.fullName || 'Unnamed'}</div>
-              <div className="font-mono text-[10px] text-muted-foreground">{profileCode(p.id)}{p.nationality ? ` · ${p.nationality}` : ''}</div>
+              <div className="break-all font-mono text-[10px] text-muted-foreground">{profileCode(p.id, p.facebookProfileUrl)}{p.nationality ? ` · ${p.nationality}` : ''}</div>
             </div>
           </button>
         </li>

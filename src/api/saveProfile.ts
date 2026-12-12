@@ -1,3 +1,4 @@
+import { facebookLink } from '../lib/normUrl';
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
@@ -23,6 +24,21 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     const { photoUrl, ...rest } = input.data;
     const record: any = { ...rest, photo: photoUrl ? [{ url: photoUrl }] : null };
+    if (rest.facebookProfileUrl) {
+      const link = facebookLink(rest.facebookProfileUrl);
+      if (!link) throw new ZiteError({ code: 'BAD_REQUEST' as any, message: 'Invalid Facebook profile URL', userFacingMessage: 'Invalid Facebook profile URL' });
+      record.facebookProfileUrl = link;
+      let offset = 0;
+      for (;;) {
+        const page = await zite.citizenProfiles.findAll({ filters: { owner: context.user.id }, limit: 2000, offset });
+        if (page.records.some(p => p.id !== input.id && facebookLink(p.facebookProfileUrl) === link)) {
+          const message = 'A profile already uses this Facebook URL.';
+          throw new ZiteError({ code: 'CONFLICT' as any, message, userFacingMessage: message });
+        }
+        if (!page.hasMore || !page.records.length) break;
+        offset += page.records.length;
+      }
+    }
     if (input.id) {
       const existing = await zite.citizenProfiles.findOne({ id: input.id });
       const owners = ([] as string[]).concat(existing?.owner ?? []);

@@ -3,31 +3,51 @@ import { motion } from 'framer-motion';
 import { X, User, Network, RotateCcw } from 'lucide-react';
 import { Button } from '@project/components/ui/button';
 import type { Profile } from '../App';
+import type { Group } from '../lib/friends';
 
-type Node = { id: string; label: string; sub?: string; photo?: string; center?: boolean };
+export function profileTree(id:string, groups:Group[], profiles:Profile[]) {
+  const center=profiles.find(p=>p.id===id);
+  const branches=new Map<string,{id:string;label:string;photo?:string;networks:Set<string>;openId?:string}>();
+  const people=new Map(profiles.map(p=>[p.id,p]));
+  for(const g of groups) for(const link of g.entries) {
+    const outgoing=link.profileId===id;
+    if (!outgoing && g.matchedId!==id) continue;
+    const other=outgoing?g.matchedId:link.profileId;
+    const person=other?people.get(other):undefined;
+    const key=other??g.key;
+    const branch=branches.get(key)??{id:'branch'+branches.size,label:person?.fullName||g.name,photo:person?.photoUrl||undefined,networks:new Set<string>(),openId:other};
+    branch.networks.add(link.platform);
+    branches.set(key,branch);
+  }
+  return {name:center?.fullName||'Profile',nodes:[...branches.values()].map(b=>({...b,sub:[...b.networks].join(' / ')}))};
+}
 
-export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfile }: {
-  friend: { name: string; url: string; profileIds: string[] };
+
+type Node = { id: string; label: string; sub?: string; photo?: string; center?: boolean; openId?:string };
+
+export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfile, personal }: {
+  friend?: Group; personal?:ReturnType<typeof profileTree>;
   profiles: Profile[]; onClose: () => void; onOpenProfile: (id: string) => void;
 }) {
   const W = 1000, H = 640, cx = W / 2, cy = H / 2;
-  const nodes: Node[] = [
-    { id: '__f', label: friend.name, sub: 'MUTUAL CONNECTION', center: true },
-    ...friend.profileIds.map(id => {
-      const p = profiles.find(x => x.id === id);
-      return { id, label: p?.fullName || 'Unnamed', sub: p?.nationality ?? 'PROFILE', photo: p?.photoUrl ?? undefined };
-    }),
-  ];
+  const branches:Node[]=personal?.nodes ?? friend!.profileIds.map((openId,i)=>{
+    const p=profiles.find(x=>x.id===openId);
+    return {id:'branch'+i,openId,label:p?.fullName||'Unnamed',sub:[...new Set(friend!.entries.filter(f=>f.profileId===openId).map(f=>f.platform))].join(' / '),photo:p?.photoUrl??undefined};
+  });
+  const ids=branches.map(n=>n.id);
+  const title=personal?.name ?? friend!.name;
+  const nodes: Node[]=[{id:'__f',center:true,label:title,openId:friend?.matchedId,sub:personal?'PROFILE':ids.length>1?'MUTUAL CONNECTION':'CONNECTION'},...branches];
   const initial = () => {
-    const r = Math.min(260, 120 + friend.profileIds.length * 25);
+    const r = Math.max(170, ids.length * 33);
     const pos: Record<string, { x: number; y: number }> = { __f: { x: cx, y: cy } };
-    friend.profileIds.forEach((id, i) => {
-      const a = (i / friend.profileIds.length) * Math.PI * 2 - Math.PI / 2;
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2 - Math.PI / 2;
       pos[id] = { x: cx + Math.cos(a) * r * 1.4, y: cy + Math.sin(a) * r };
     });
     return pos;
   };
   const [pos, setPos] = useState(initial);
+  const [zoom,setZoom]=useState(Math.min(1,7/ids.length));
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const drag = useRef<{ id: string | null; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -37,7 +57,7 @@ export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfi
     window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
   }, [onClose]);
 
-  const scale = () => { const r = svg.current!.getBoundingClientRect(); return W / r.width; };
+  const scale = () => { const r = svg.current!.getBoundingClientRect(); return Math.max(W/r.width,H/r.height)/zoom; };
   const down = (e: React.PointerEvent, id: string | null) => {
     e.stopPropagation();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -53,7 +73,7 @@ export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfi
   };
   const up = () => {
     const d = drag.current; drag.current = null;
-    if (d?.id && d.id !== '__f' && !d.moved) onOpenProfile(d.id);
+    if (d?.id && !d.moved) { const profileId=nodes.find(n=>n.id===d.id)?.openId; if(profileId) onOpenProfile(profileId); }
   };
 
   const arc = (a: { x: number; y: number }, b: { x: number; y: number }) => {
@@ -66,10 +86,12 @@ export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfi
       <div className="holo-panel px-4 py-2 flex items-center justify-between gap-3 mb-3">
         <div>
           <h2 className="font-display text-primary glow-text flex items-center gap-2"><Network className="h-5 w-5" />CONNECTION TREE</h2>
-          <p className="font-mono text-[11px] text-muted-foreground">{friend.name} · {friend.url} · LINKED PROFILES: {friend.profileIds.length}</p>
+          <p className="font-mono text-[11px] text-muted-foreground">{title} · {personal?'CONNECTIONS':friend?.networks.join(' / ')} · {ids.length}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" title="Reset layout" onClick={() => { setPos(initial()); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-4 w-4" /></Button>
+          <Button variant="outline" size="icon" aria-label="Zoom out" onClick={()=>setZoom(z=>z/1.25)}>−</Button>
+          <Button variant="outline" size="icon" aria-label="Zoom in" onClick={()=>setZoom(z=>Math.min(4,z*1.25))}>+</Button>
+          <Button variant="outline" size="icon" title="Reset layout"  onClick={() => { setZoom(Math.min(1,7/ids.length)); setPos(initial()); setPan({ x: 0, y: 0 }); }}><RotateCcw className="h-4 w-4" /></Button>
           <Button variant="outline" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
       </div>
@@ -81,9 +103,9 @@ export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfi
             <radialGradient id="core"><stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity="0.9" /><stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity="0.1" /></radialGradient>
             {nodes.map(n => n.photo && <clipPath key={n.id} id={`c-${n.id}`}><circle r="30" /></clipPath>)}
           </defs>
-          <g transform={`translate(${pan.x},${pan.y})`}>
+          <g transform={`translate(${cx},${cy}) scale(${zoom}) translate(${pan.x-cx},${pan.y-cy})`}>
             {[120, 220, 320].map(r => <circle key={r} cx={cx} cy={cy} r={r} fill="none" stroke="hsl(var(--primary))" strokeOpacity="0.08" strokeDasharray="4 8" />)}
-            {friend.profileIds.map((id, i) => {
+            {ids.map((id, i) => {
               const d = arc(pos.__f, pos[id]);
               return (
                 <g key={'e' + id}>
@@ -108,7 +130,7 @@ export default function ConnectionGraph({ friend, profiles, onClose, onOpenProfi
                     {n.photo ? <image href={n.photo} x="-30" y="-30" width="60" height="60" preserveAspectRatio="xMidYMid slice" clipPath={`url(#c-${n.id})`} />
                       : <text textAnchor="middle" dy="7" fontFamily="Orbitron" fontSize="18" fill="hsl(var(--primary))">{n.label.split(' ').map(w => w[0]).slice(0, 2).join('')}</text>}
                   </>}
-                  <text y="56" textAnchor="middle" fontFamily="Rajdhani" fontWeight="700" fontSize="16" fill={n.center ? 'hsl(var(--accent))' : 'hsl(var(--foreground))'}>{n.label}</text>
+                  <text y="56" textAnchor="middle" fontFamily="Rajdhani" fontWeight="700" fontSize="16" fill={n.center ? 'hsl(var(--accent))' : 'hsl(var(--foreground))'}>{n.label.length>24?n.label.slice(0,23)+'…':n.label}<title>{n.label}</title></text>
                   <text y="72" textAnchor="middle" fontFamily="JetBrains Mono" fontSize="10" fill="hsl(var(--muted-foreground))">{(n.sub ?? '').toUpperCase()}</text>
                 </motion.g></g>
               );

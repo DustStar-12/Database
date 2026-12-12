@@ -20,9 +20,16 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    const { records } = await zite.citizenProfiles.findAll({
-      filters: { owner: context.user.id }, limit: 2000,
-    });
-    return { profiles: records.map(({ owner, photo, ...r }) => ({ ...r, photoUrl: photo?.[0]?.url }) as any) };
+    const profiles = [];
+    let offset = 0;
+    for (;;) {
+      const { records, hasMore } = await zite.citizenProfiles.findAll({
+        filters: { owner: context.user.id }, limit: 2000, offset,
+      });
+      profiles.push(...records.map(({ owner, photo, ...r }) => ({ ...r, photoUrl: photo?.[0]?.url }) as any));
+      if (!hasMore || !records.length) break;
+      offset += records.length;
+    }
+    return { profiles };
   },
 });

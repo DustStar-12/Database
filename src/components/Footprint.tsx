@@ -1,6 +1,6 @@
 import { Camera, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useUpload } from 'zitejs/upload';
+import { useUpload } from '../lib/offline';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
 

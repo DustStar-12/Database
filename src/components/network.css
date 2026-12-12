@@ -1,0 +1,56 @@
+.network-view{position:fixed;inset:0;z-index:50;background:#06111b;display:flex;flex-direction:column;color:#dbf0f6}
+.net-head,.net-side-top,.net-note{background:#0b1b28}
+.net-head{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid #224051;flex-wrap:wrap}
+.net-head h2{font-size:16px;letter-spacing:.12em}
+.net-head p,.net-note,.net-legend{font:11px/1.6 "JetBrains Mono",monospace;color:#92b2c4}
+.net-head p{margin-top:4px}
+.net-head select{background:#081722;border:1px solid #27556b;padding:8px 10px;border-radius:5px}
+.net-workspace{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,385px);min-height:0}
+.net-plot{position:relative;overflow:hidden;background:radial-gradient(#31526966 .9px,transparent 1px) 0 0/22px 22px,radial-gradient(ellipse at center,#102b3e 0%,#06121d 75%)}
+.net-plot>svg{position:absolute;top:45px;left:0;width:100%;height:calc(100% - 86px);cursor:grab;touch-action:none;user-select:none}
+.net-plot>svg:active{cursor:grabbing}
+.net-node{cursor:pointer;transition:opacity .16s}
+.net-node:hover circle{stroke:white}
+.net-empty{position:absolute;top:45%;width:100%;text-align:center;color:#95b9ce}
+.net-controls,.net-legend{display:flex;align-items:center;position:absolute;left:15px;gap:5px;flex-wrap:wrap}
+.net-controls{top:12px}
+.net-controls button,.net-head button{background:#102737;border:1px solid #315166;border-radius:6px;display:inline-flex;gap:7px;justify-content:center;align-items:center}
+.net-controls button{padding:7px 10px;height:32px}
+.net-controls button:hover,.net-head button:hover,.net-row:hover{background:#163549}
+.net-controls svg{width:15px}
+.net-legend{bottom:10px;gap:15px;font-size:10px;pointer-events:none}
+.net-legend span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:100%;margin-right:5px;background:#54d9f3}
+.net-legend span:nth-child(2):before{background:#ffb557}
+.net-legend span:nth-child(3):before{background:#68ebbe}
+.net-legend span:nth-child(4):before{background:#c4a4ff}
+.net-side{background:#091923;border-left:1px solid #244357;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.net-side-top{padding:16px;border-bottom:1px solid #234153;display:grid;gap:12px}
+.net-side-top h3{font-size:20px;font-weight:700}
+.net-side-top input{background:#05121c}
+.net-tags{display:flex;gap:6px;flex-wrap:wrap;max-height:95px;overflow:auto}
+.net-tags button{display:flex;align-items:center;gap:5px;background:#382b1e;border:1px solid #785934;color:#ffca85;border-radius:4px;padding:3px 7px;line-height:1.25}
+.net-scroll{overflow:auto;flex:1;min-height:0;padding:14px 16px 20px;scrollbar-color:#325467 #081622}
+.net-scroll p{color:#a9c6d4;line-height:1.4}
+.net-scroll h4{font:11px/1.6 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:#69d9ec;margin:16px 0 7px}
+.net-info{background:#112a38;border:1px solid #285166;padding:10px 12px;border-radius:7px;margin-bottom:10px}
+.net-info h4{margin:0 0 5px;color:#ffbc68}
+.net-info p{padding-top:6px}
+.net-info small,.net-proof small{color:#85b6c7;display:block;overflow-wrap:anywhere}
+.net-proof{text-align:left;display:block;width:100%;padding:6px 0;line-height:1.3;font-size:15px}
+.net-proof:hover span,.net-common summary:hover{color:#7be6ff}
+.net-row,.net-select{display:flex;align-items:center;min-width:0;gap:8px;text-align:left}
+.net-row{padding:6px 3px;border-bottom:1px solid #172f40}
+.net-select{flex:1;font-weight:700;font-size:16px}
+.net-bullet{color:#70cfe4;border-radius:50%;border:1px solid #305467;display:grid;place-items:center;flex-shrink:0;width:20px;height:20px;font:14px monospace}
+.net-select[aria-pressed=true] .net-bullet{color:#ffb557;border-color:#ffb557}
+.net-select small{margin-left:auto;font:11px "JetBrains Mono",monospace;color:#93b1bc}
+.net-common summary{font-size:14px;cursor:pointer;color:#72d6b9}
+.net-common details{padding:2px 0 7px 30px}
+.net-note{padding:12px 16px;border-top:1px solid #234153;font:13px/1.35 "Rajdhani",sans-serif}
+@media(max-width:800px){
+.net-head{gap:6px;padding:8px 10px}.net-head h2{font-size:14px}.net-head p{font-size:10px}.net-head button,.net-head select{height:33px;font-size:13px}
+.net-workspace{grid-template-columns:100%;grid-template-rows:58% 42%}
+.net-side{border-left:0;border-top:1px solid #305267;overflow:auto;display:block}
+.net-side-top{padding:8px 12px;gap:5px}.net-side-top h3{font-size:16px}.net-side-top input{height:32px}
+.net-scroll{overflow:visible;padding:9px 12px}.net-legend{gap:7px;left:8px;font-size:9px}.net-controls{top:6px}
+}
