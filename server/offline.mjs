@@ -1,3 +1,4 @@
+import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {join,extname} from 'node:path';
@@ -41,5 +42,12 @@ const server=createServer(async(req,res)=>{
   }
   reply(404,'text/plain','Not found');
 });
-server.listen(port,'127.0.0.1',()=>console.log('Citizen Profile Database\nhttp://'+host+'/\nData folder: '+dir+'\nKeep this window open while using the app. End with Ctrl+C.'));
+server.listen(port,'127.0.0.1',()=>{
+  console.log('Citizen Profile Database\nhttp://'+host+'/\nData folder: '+dir+'\nKeep this window open while using the app. End with Ctrl+C.');
+  if(process.platform==='win32' && process.argv.includes('--open')){
+    const browser=spawn(join(process.env.SystemRoot,'explorer.exe'),['http://'+host+'/'],{windowsHide:true,stdio:'ignore'});
+    browser.on('error',()=>console.log('Open http://'+host+'/ in your browser.'));
+    browser.unref();
+  }
+});
 process.once('SIGINT',()=>{store.close();server.close();process.exit();});

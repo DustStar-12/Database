@@ -2,7 +2,7 @@
 
 ## Start the offline app on Windows
 
-Extract the entire ZIP into a writable folder. Open Start Database.cmd. Keep the console open while working and use Ctrl+C there to stop the database. The app serves only the local computer at http://127.0.0.1:5173/. If the server is already running, open that address directly.
+Use Citizen-Offline-Windows.zip for the ready-to-run app. GitHub Code > Download ZIP contains source files and requires the build steps below. Extract the entire Windows ZIP into a writable folder. Open Start Database.cmd. Keep the console open while working and use Ctrl+C there to stop the database. The app serves only the local computer at http://127.0.0.1:5173/. If the server is already running, open that address directly.
 
 The Windows package includes the runtime. It needs no network, cloud account or installed copy of Excel to run. Use a spreadsheet editor when editing the exported workbook.
 
@@ -43,4 +43,10 @@ If earlier browser preview records exist in the same browser at the same local a
 
 ## Source checkout
 
-Use Node 24 or later. Install dependencies once with npm install. Run npm test and npm run build, then npm start. Bundled releases already contain the built app. PROFILE_DATA_DIR and PROFILE_PORT can isolate development data. The historical Zite endpoints are outside this offline build.
+Use Node 24 or later. Install dependencies with npm ci. Run npm test and npm run build, then npm start. Bundled releases already contain the built app. PROFILE_DATA_DIR and PROFILE_PORT can isolate development data. The historical Zite endpoints are outside this offline build.
+
+## Build the portable Windows app
+
+In GitHub Actions, run Windows portable or open a successful main branch build. Download Citizen-Offline-Windows from Artifacts. The build machine needs internet access. The extracted app runs offline with a local web browser.
+
+To package locally, use the official Windows x64 Node 24 distribution with its LICENSE file. After npm ci, npm test and npm run build, run node scripts/package-windows.mjs and node scripts/check-portable.mjs. Zip the entire build/Citizen-Offline folder. Move any previous output aside before rebuilding. Database files remain in the Windows user data folder.

@@ -3,3 +3,5 @@ dist/
 *.sqlite*
 *.log
 .env*
+/runtime/
+/build/
