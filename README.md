@@ -18,11 +18,20 @@ The app reads .xlsx and .xls files up to 30 MB and 100,000 rows of data per shee
 
 ## Friend tree
 
-Open Friend Tree to see all profiles together. Click people on the map or search by name or account. Select two to see a shortest path and their common contacts. Select more to see contacts shared by everyone selected. Use Focus to narrow the map, Show all to restore it, or filter by platform. Drag people or the background and use the zoom controls.
+Open Friend Tree to use Network Analysis. All calculations use the saved database and current platform filter.
+
+- Network shows all profiles on a single map. Above 60 people or 200 connected pairs, the map separates groups by connection density. Dots represent people and accounts. Gold lines join groups, with thicker lines for more connected pairs. Select a line or its sidebar entry to see those pairs and inspect their source lists. Click a section to zoom, drag to pan, or use Expand for more space. Positions reflect connections, not geographic locations.
+- GPS map plots stored latitude and longitude with a local Natural Earth basemap. It provides regional context with additional major roads around Lebanon. It does not verify addresses, geocode names, or track current positions. Profiles with missing GPS remain searchable. Click a line to focus on a pair. Use Show all to zoom back out. Choose two people by search to see a numbered shortest path, including intermediaries. Selected profiles are orange. Colors indicate distance from the nearer selected profile, starting with cyan for one link and green for two. Numbers follow the path from start to end. The list retains steps where a pin is missing. Geographic distance never creates a connection.
+- Compare in either view to see the shortest path, direct friends and shared contacts. All routes highlights every recorded link on at least one path between the two people without repeating anyone. It also shows their direct friends, with unrelated side branches dimmed. A single list entry counts in either direction. Only profiles with saved coordinates appear on the GPS map.
+- Small comparisons open in All routes. For larger comparisons select All routes to expand beyond the paged Friends view. Shortest path shows one route with the fewest links. Numbered filters isolate routes with that exact number of links. Fourth through sixth degree shortcuts are omitted if computing exact counts would exceed the search budget. All routes has no depth limit.
+- Colors measure distance from the nearer selected profile on the filtered network. For example, a four-link route can have a green L2 in the middle. A shorter alternative may place that person closer to one endpoint.
+- Discover estimates groups from link density, lists bridge contacts whose absence would split a connected network, and ranks up to ten saved profile pairs by shared contacts. For very dense networks automatic pair ranking is skipped. Compare still works on the full network. Group labels can change as links or filters change.
 
 A connection counts in either direction, even if only one list records it. Inspect a path step or expand How they connect to check the source. Use List & edit to manage individual lists and open a single profile tree.
 
 Account links are matched locally. A shared name or handle on two different sites never establishes identity. Put both accounts on the same saved profile to join them. For example, if A lists an Instagram account and B lists an X account, the two become a shared connection when C has those two accounts on its profile. Use Extra Platform and Extra Account for other sites. No links are fetched or verified online.
+
+The bundled basemap uses Natural Earth country outlines, populated places and roads (public domain, https://www.naturalearthdata.com/). Positions are illustrative at close zoom.
 
 ## Storage and recovery
 
